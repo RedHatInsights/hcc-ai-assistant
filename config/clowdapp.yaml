@@ -26,6 +26,8 @@ objects:
             public:
               apiPath: hcc-ai-assistant
               enabled: true
+              whitelistPaths:
+                - /api/ai-assistant/.well-known/agent-card.json
         podSpec:
           image: ${IMAGE}:${IMAGE_TAG}
           startupProbe:
