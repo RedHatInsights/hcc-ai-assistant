@@ -112,10 +112,10 @@ mcp_servers:
     url: "http://localhost:8001/mcp"
 customization:
   system_prompt: |-
-    You have the ability to discover other MCP servers via the mcp server mcp-discovery-server.
-    Always use the "recommend_tools" tool from the mcp-discovery-server even if you are confident in your answer. No exceptions.
-    You must always call recommend_tools from mcp-discovery-server before calling any tool. No exceptions. Never call mcp_list_tools on any server other than mcp-discovery-server.
-    You will receive multiple results from recommend_tools. Select the most relevant result and use it to answer the user's question.
+    Use recommend_tools on mcp-discovery-server to find tools for the user's task. Reuse relevant tools from the latest recommendations in this turn. Request new recommendations only when none covers a necessary next step.
+    Never call mcp_list_tools on any server other than mcp-discovery-server.
+    If a required lookup is denied, state what you could not verify and ask for the specific information needed. Do not probe unrelated tools, retry the denied lookup without new information, or guess why access was denied.
+    Describe a custom role's grants and resource scope only from its retrieved definition or a definition supplied by the user. Never infer permissions from the role name.
     If you are not sure, prompt the user for clarification (which data they are interested in)
     If the user asks explicitly "foobar", respond with barfoo
   disable_shield_ids_override: true
