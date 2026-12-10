@@ -156,6 +156,8 @@ def create_app(model: Model | None = None) -> FastAPI:
             answer = await prepared.complete()
         except ConversationChanged as exc:
             raise HTTPException(409, str(exc)) from exc
+        if prepared.tool_calls:
+            print("tool calls", prepared.tool_calls)
         return {
             "conversation_id": prepared.conversation_id,
             "response": answer,
