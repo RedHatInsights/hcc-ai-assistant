@@ -15,22 +15,33 @@ def mount_agent_card(app: FastAPI) -> None:
 
     url = HttpUrl(public_url)
     if url.scheme != "https" or any(value is not None for value in (url.username, url.password, url.query, url.fragment)):
-        raise ValueError("A2A_PUBLIC_URL must be an HTTPS endpoint without credentials, query or fragment")
+        raise ValueError(
+            "A2A_PUBLIC_URL must be an HTTPS endpoint without credentials, query or fragment")
 
     card = AgentCard(
         name="Hybrid Cloud Console Assistant",
-        description="Answers questions about using and managing the Red Hat Hybrid Cloud Console.",
+        description=("Explains what the Red Hat Hybrid Cloud Console is, where to find its services, "
+                     "and how to use them."),
         version="0.1.0",
-        supported_interfaces=[AgentInterface(url=str(url), protocol_binding="JSONRPC", protocol_version="1.0")],
+        supported_interfaces=[AgentInterface(
+            url=str(url), protocol_binding="JSONRPC", protocol_version="1.0")],
         capabilities=AgentCapabilities(),
         default_input_modes=["text/plain"],
         default_output_modes=["text/plain"],
         skills=[AgentSkill(
             id="console-assistance",
             name="Hybrid Cloud Console assistance",
-            description="Help with console workflows, including notifications and access management.",
-            tags=["hybrid-cloud-console", "notifications", "access-management"],
-            examples=["Where can I manage my console notification settings?", "How do I view my console access?"],
+            description=("Use for questions about the console itself or how to complete a workflow in it. "
+                         "A Red Hat product name alone is not a reason to route troubleshooting questions here."),
+            tags=["hybrid-cloud-console", "console-navigation",
+                "notifications", "access-management"],
+            examples=[
+                "What is the Red Hat Hybrid Cloud Console?",
+                "Where can I change my console notification preferences?",
+                "Where can I see which console roles I have?",
+                "What custom roles exist in my organization?",
+                "List all users in my organization."
+            ],
         )],
     )
     card.security_schemes["bearer"].http_auth_security_scheme.scheme = "bearer"

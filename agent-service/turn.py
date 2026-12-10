@@ -102,7 +102,7 @@ def create_app(model: Model | None = None) -> FastAPI:
     config_path = Path(os.getenv("MCP_CONFIG_PATH", Path(
         __file__).resolve().parents[1] / "lightspeed-stack.yaml"))
     config = yaml.safe_load(config_path.read_text())
-    servers = {server["name"]               : server for server in config.get("mcp_servers") or []}
+    servers = {server["name"]: server for server in config.get("mcp_servers") or []}
     instructions = config["customization"]["system_prompt"]
     shields = {shield["name"]: shield["config"]
                for shield in config["shields"]}
@@ -129,7 +129,8 @@ def create_app(model: Model | None = None) -> FastAPI:
     prompt = Template(guard["model_prompt"])
     refusal = guard["invalid_question_response"]
     conversations = Conversations()
-    turns = GuardedTurns(conversations, agent, classifier, prompt, refusal, redact, servers)
+    turns = GuardedTurns(conversations, agent, classifier,
+                         prompt, refusal, redact, servers)
     app = FastAPI()
     mount_agent_card(app)
     if os.getenv("A2A_PUBLIC_URL"):
@@ -148,12 +149,15 @@ def create_app(model: Model | None = None) -> FastAPI:
 
     @app.post("/v1/query")
     async def query(turn: Turn, request: Request, owner: str = Depends(require_console_user)):
+        print("user query", turn.query)
         """Return a completed turn as JSON, including its conversation ID, answer, and token usage."""
         prepared = await prepare_console_turn(turn, request, owner)
         try:
             answer = await prepared.complete()
         except ConversationChanged as exc:
             raise HTTPException(409, str(exc)) from exc
+        if prepared.tool_calls:
+            print("tool calls", prepared.tool_calls)
         return {
             "conversation_id": prepared.conversation_id,
             "response": answer,
