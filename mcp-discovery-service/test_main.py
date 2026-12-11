@@ -433,9 +433,14 @@ async def test_indexer_save_capabilities(sample_capabilities, tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_indexer_refresh_index(sample_config_yaml, tmp_path, mock_mcp_session):
+@pytest.mark.parametrize("caller_scoped", [False, True])
+async def test_indexer_refresh_index(sample_config_yaml, tmp_path, mock_mcp_session, caller_scoped):
     """Test full index refresh process"""
     config_file = tmp_path / "lightspeed-stack.yaml"
+    if caller_scoped:
+        sample_config_yaml = sample_config_yaml.replace(
+            "    url: http://localhost:9001/mcp", "    url: http://localhost:9001/mcp\n    discovery_mode: caller"
+        )
     config_file.write_text(sample_config_yaml)
     cache_file = tmp_path / "capabilities.json"
 
@@ -454,7 +459,8 @@ async def test_indexer_refresh_index(sample_config_yaml, tmp_path, mock_mcp_sess
         await indexer.refresh_index()
 
         # Should have discovered capabilities from servers
-        assert len(indexer.capabilities) > 0
+        expected_servers = {"test-server-1"} if caller_scoped else {"test-server-1", "test-server-2"}
+        assert {capability.server_name for capability in indexer.capabilities} == expected_servers
         assert cache_file.exists()
 
 

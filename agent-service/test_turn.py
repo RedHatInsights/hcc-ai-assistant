@@ -273,7 +273,12 @@ def lookup_error():
 
 
 @pytest.fixture
-def tool_servers(tmp_path, monkeypatch, host_id, lookup_error):
+def scoped_notifications():
+    return False
+
+
+@pytest.fixture
+def tool_servers(tmp_path, monkeypatch, host_id, lookup_error, scoped_notifications):
     config = yaml.safe_load(
         (Path(__file__).resolve().parents[1] / "lightspeed-stack.yaml").read_text())
     config["mcp_servers"] = [
@@ -284,6 +289,9 @@ def tool_servers(tmp_path, monkeypatch, host_id, lookup_error):
         {"name": "advisor", "url": "http://advisor.test/mcp",
             "headers": ["X-Account"]},
     ]
+    if scoped_notifications:
+        config["mcp_servers"][1].update(
+            name="notifications-mcp-server", discovery_mode="caller")
     config_path = tmp_path / "servers.yaml"
     config_path.write_text(yaml.safe_dump(config))
     monkeypatch.setenv("MCP_CONFIG_PATH", str(config_path))
@@ -378,6 +386,42 @@ async def test_discovered_tool_answer_uses_current_caller(start_backend, tool_se
                     "x-trace": f"trace-{caller}"} if host == "discovery.test" else caller_headers(user_id=caller)
                 assert {key: observed[key]
                         for key in headers if key in observed} == expected
+
+
+@pytest.mark.parametrize("scoped_notifications", [True])
+async def test_notifications_lists_and_calls_tools_with_current_identity(start_backend, tool_servers):
+    requests, _ = tool_servers
+
+    def respond(messages, info):
+        part = messages[-1].parts[-1]
+        if not info.function_tools:
+            return ModelResponse(parts=[TextPart("ALLOWED")])
+        if isinstance(part, UserPromptPart):
+            return ModelResponse(parts=[ToolCallPart("list_notifications_tools", {})])
+        assert isinstance(part, ToolReturnPart)
+        if part.tool_name == "list_notifications_tools":
+            assert part.content[0]["tool_name"] == "lookup"
+            return ModelResponse(parts=[ToolCallPart("execute_tool", {
+                "server_name": "notifications-mcp-server", "tool_name": "lookup",
+                "arguments": {"region": "west"},
+            })])
+        return ModelResponse(parts=[TextPart(str(part.content))])
+
+    async with start_backend(respond) as client:
+        for caller in ("first", "second"):
+            requests.clear()
+            identity = caller_headers(user_id=caller)
+            response = await client.post(
+                "/api/ai-assistant/v1/query", headers=identity | {"authorization": "unused"},
+                json={"query": "Look up notification event types"})
+            assert response.status_code == 200
+            assert response.json()["tool_calls"] == [
+                {"server_name": "notifications-mcp-server", "tool_name": "lookup"}]
+            assert [method for _, method, _, _ in requests].count("tools/list") == 2
+            for host, _, headers, _ in requests:
+                assert host == "inventory.test"
+                assert headers["x-rh-identity"] == identity["x-rh-identity"]
+                assert "authorization" not in headers
 
 
 @pytest.mark.parametrize("host_id", ["host-42a7", "host-6b90"])

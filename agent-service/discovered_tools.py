@@ -1,4 +1,6 @@
+import asyncio
 import json
+import logging
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -10,6 +12,8 @@ from mcp.types import TextContent
 from pydantic_ai import FunctionToolset, ModelRetry
 
 DISCOVERY = "mcp-discovery-server"
+NOTIFICATIONS = "notifications-mcp-server"
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -33,7 +37,7 @@ async def connect(server, caller_headers):
 def turn_tools(servers, caller_headers, tool_calls: list[dict[str, str]]):
     """Build discovery and execution tools that share recommendations for one turn.
 
-    Each discovery call replaces the previous recommendations. Execution also
+    Shared and caller-scoped discovery refresh their own recommendations. Execution
     checks the downstream server's current tool list using the caller's headers.
     """
     recommended = set()
@@ -46,7 +50,10 @@ def turn_tools(servers, caller_headers, tool_calls: list[dict[str, str]]):
 
     async def recommend_tools(task: str, limit: int = 5) -> list[dict]:
         """Find tools for this task before trying to execute one."""
-        recommended.clear()
+        recommended.intersection_update(
+            (server, tool) for server, tool in recommended
+            if servers[server].get("discovery_mode") == "caller"
+        )
         if DISCOVERY not in servers:
             return []
         async with connect(servers[DISCOVERY], caller_headers) as session:
@@ -66,6 +73,8 @@ def turn_tools(servers, caller_headers, tool_calls: list[dict[str, str]]):
                 continue
             server, tool = item.get("server_name"), item.get("tool_name")
             if isinstance(server, str) and server in servers and server != DISCOVERY and isinstance(tool, str) and tool:
+                if servers[server].get("discovery_mode") == "caller":
+                    continue
                 recommended.add((server, tool))
                 choices.append({key: item[key] for key in ("server_name", "tool_name", "description", "input_schema")
                                 if key in item})
@@ -99,4 +108,33 @@ def turn_tools(servers, caller_headers, tool_calls: list[dict[str, str]]):
             return json.dumps(result.structuredContent)
         return "\n".join(block.text for block in result.content if isinstance(block, TextContent))
 
-    return FunctionToolset(tools=[recommend_tools, execute_tool])
+    async def list_notifications_tools() -> list[dict]:
+        """Find Notifications tools available to the current user before executing one."""
+        choices = []
+        try:
+            async with asyncio.timeout(10), connect(servers[NOTIFICATIONS], caller_headers) as session:
+                cursor = None
+                while True:
+                    page = await session.list_tools(cursor=cursor)
+                    choices.extend({
+                        "server_name": NOTIFICATIONS,
+                        "tool_name": tool.name,
+                        "description": tool.description or "",
+                        "input_schema": tool.inputSchema,
+                    } for tool in page.tools)
+                    cursor = page.nextCursor
+                    if not cursor:
+                        break
+        except (TimeoutError, httpx.HTTPError, McpError, ExceptionGroup):
+            logger.warning("Caller-scoped Notifications MCP discovery failed")
+            choices = []
+        recommended.difference_update({item for item in recommended if item[0] == NOTIFICATIONS})
+        recommended.update((NOTIFICATIONS, choice["tool_name"]) for choice in choices)
+        return choices
+
+    tools = [recommend_tools, execute_tool]
+    notifications = servers.get(NOTIFICATIONS, {})
+    if (notifications.get("discovery_mode") == "caller" and caller_headers.get("x-rh-identity")
+            and "x-rh-identity" in [name.lower() for name in notifications.get("headers", [])]):
+        tools.append(list_notifications_tools)
+    return FunctionToolset(tools=tools)

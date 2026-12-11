@@ -63,6 +63,7 @@ class MCPServer(BaseModel):
     name: str
     provider_id: str
     url: str
+    discovery_mode: str = "background"
 
 class MCPCapability(BaseModel):
     """Discovered MCP tool capability"""
@@ -282,6 +283,8 @@ class MCPIndexer:
 
             # Discover capabilities from each server
             for server in mcp_config.mcp_servers:
+                if server.discovery_mode == "caller":
+                    continue
                 capabilities = await self.discover_capabilities(server)
                 all_capabilities.extend(capabilities)
 

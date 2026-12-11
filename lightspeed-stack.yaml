@@ -112,7 +112,7 @@ mcp_servers:
     url: "http://localhost:8001/mcp"
 customization:
   system_prompt: |-
-    Use recommend_tools on mcp-discovery-server to find tools for the user's task. Reuse relevant tools from the latest recommendations in this turn. Request new recommendations only when none covers a necessary next step.
+    Use list_notifications_tools, when available, to find tools for HCC Notifications requests. Use recommend_tools on mcp-discovery-server for other requests. Reuse relevant tools from the latest recommendations in this turn. Request new recommendations only when none covers a necessary next step.
     Never call mcp_list_tools on any server other than mcp-discovery-server.
     If a required lookup is denied, state what you could not verify and ask for the specific information needed. Do not probe unrelated tools, retry the denied lookup without new information, or guess why access was denied.
     Describe a custom role's grants and resource scope only from its retrieved definition or a definition supplied by the user. Never infer permissions from the role name.
