@@ -148,6 +148,16 @@ class TestMergeMcpServers:
             s for s in base_stack_config["mcp_servers"] if s["name"] == "notifications-mcp-server")
         assert "headers" not in notif
 
+    def test_uses_caller_discovery_for_authenticated_notifications(self, monkeypatch, mcp_configs, base_stack_config):
+        mcp_configs["notifications-mcp-server"]["headers"] = ["x-rh-identity"]
+        monkeypatch.setenv("CLOWDER_MCP_SERVER_CONFIGS", json.dumps(mcp_configs))
+
+        merge_mcp_servers(base_stack_config, clowder=None)
+
+        servers = {server["name"]: server for server in base_stack_config["mcp_servers"]}
+        assert servers["notifications-mcp-server"]["discovery_mode"] == "caller"
+        assert "discovery_mode" not in servers["rbac-mcp-server"]
+
     def test_deduplicates_by_name(self, monkeypatch, base_stack_config):
         base_stack_config["mcp_servers"] = [
             {"name": "existing-server", "provider_id": "old-provider",

@@ -83,6 +83,10 @@ def merge_mcp_servers(stack_config, clowder):
         server_entry = {"name": name, "provider_id": provider_id, "url": url}
         if "headers" in cfg:
             server_entry["headers"] = cfg["headers"]
+        if name == "notifications-mcp-server" and any(
+            header.lower() == "x-rh-identity" for header in cfg.get("headers", [])
+        ):
+            server_entry["discovery_mode"] = "caller"
 
         if name in existing_servers:
             mcp_servers[existing_servers[name]] = server_entry
