@@ -32,7 +32,7 @@ class GuardedTurns:
     servers: dict
 
     async def prepare(self, query: str, conversation_id: UUID | None, owner: str,
-                      headers: Mapping[str, str]) -> "PreparedTurn":
+                      headers: Mapping[str, str], caller_username: str) -> "PreparedTurn":
         identifier = str(conversation_id or uuid4())
         revision, history = 0, []
         if conversation_id is not None:
@@ -53,7 +53,7 @@ class GuardedTurns:
             allowed = verdict.output.strip() == "ALLOWED"
         except UnexpectedModelBehavior:
             allowed = False
-        return PreparedTurn(self, identifier, owner, revision, history, question, headers, usage, allowed)
+        return PreparedTurn(self, identifier, owner, revision, history, question, headers, usage, allowed, caller_username)
 
 
 @dataclass
@@ -67,10 +67,11 @@ class PreparedTurn:
     headers: Mapping[str, str] = field(repr=False)
     usage: RunUsage
     allowed: bool
+    caller_username: str = field(repr=False)
     tool_calls: list[dict[str, str]] = field(default_factory=list)
 
     def _tools(self):
-        return [turn_tools(self.service.servers, self.headers, self.tool_calls)]
+        return [turn_tools(self.service.servers, self.headers, self.tool_calls, self.caller_username)]
 
     async def _save(self, messages: list[ModelMessage]) -> None:
         saved = await asyncio.to_thread(self.service.conversations.save, self.owner, self.conversation_id,

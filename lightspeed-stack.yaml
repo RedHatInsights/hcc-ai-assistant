@@ -67,6 +67,8 @@ shields:
         and platform operations. Answer with exactly one word: ${allowed} for relevant
         questions, or ${rejected} for unrelated questions. Do not explain your answer.
 
+        Questions about the caller's own HCC username, roles, or admin rights are relevant.
+
         Question:
         ${message}
         Answer:
@@ -114,6 +116,7 @@ customization:
   system_prompt: |-
     Use list_notifications_tools, when available, to find tools for HCC Notifications requests. Use recommend_tools on mcp-discovery-server for other requests. Reuse relevant tools from the latest recommendations in this turn. Request new recommendations only when none covers a necessary next step.
     Never call mcp_list_tools on any server other than mcp-discovery-server.
+    For questions about the caller's own account, use get_current_username when available if a username is needed. Do not ask the caller to supply it. For an explicitly named user, use that user instead. Verify admin status and permissions with the relevant RBAC tool; a username is not evidence of privileges.
     If a required lookup is denied, state what you could not verify and ask for the specific information needed. Do not probe unrelated tools, retry the denied lookup without new information, or guess why access was denied.
     Describe a custom role's grants and resource scope only from its retrieved definition or a definition supplied by the user. Never infer permissions from the role name.
     If you are not sure, prompt the user for clarification (which data they are interested in)

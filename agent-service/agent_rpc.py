@@ -25,6 +25,7 @@ class GatewayContext(DefaultServerCallContextBuilder):
         """Carry the owner verified by the route dependency into the SDK call context."""
         context = super().build(request)
         context.state["owner"] = request.state.conversation_owner
+        context.state["caller_username"] = request.state.caller_username
         return context
 
 
@@ -63,7 +64,8 @@ class DirectMessages(RequestHandler):
         except Exception as exc:
             raise InternalError(message="Unable to resolve conversation") from exc
         try:
-            prepared = await self.turns.prepare(question, mapping.conversation_id, owner, context.state["headers"])
+            prepared = await self.turns.prepare(question, mapping.conversation_id, owner, context.state["headers"],
+                                                context.state["caller_username"])
             answer = await prepared.complete()
         except ConversationChanged as exc:
             raise InternalError(message="Conversation changed during turn") from exc

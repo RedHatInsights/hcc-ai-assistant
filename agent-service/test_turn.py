@@ -95,6 +95,24 @@ def encoded(data):
     return base64.b64encode(json.dumps(data).encode()).decode()
 
 
+async def test_admin_question_can_resolve_current_username(start_backend):
+    def respond(messages, info):
+        if not info.function_tools:
+            return ModelResponse(parts=[TextPart("ALLOWED")])
+        part = messages[-1].parts[-1]
+        if isinstance(part, ToolReturnPart):
+            assert part.tool_name == "get_current_username"
+            return ModelResponse(parts=[TextPart(part.content)])
+        return ModelResponse(parts=[ToolCallPart("get_current_username", {})])
+
+    async with start_backend(respond) as client:
+        for username in ("first-caller", "second-caller"):
+            response = await client.post("/api/ai-assistant/v1/query", headers=caller_headers(user_id=username, username=username),
+                                         json={"query": "Do I have admin rights?"})
+            assert response.status_code == 200
+            assert response.json()["response"] == username
+
+
 async def test_agent_card_opt_in(start_backend, monkeypatch, calls):
     path = "/api/ai-assistant/.well-known/agent-card.json"
     monkeypatch.delenv("A2A_PUBLIC_URL", raising=False)

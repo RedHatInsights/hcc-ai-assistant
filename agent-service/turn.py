@@ -88,6 +88,7 @@ async def require_console_user(request: Request) -> str:
         raise HTTPException(400, "Invalid identity data")
     if not valid_claim(identity.get("org_id")):
         raise HTTPException(400, "Invalid identity data")
+    request.state.caller_username = user["username"]
     owner = json.dumps([identity["org_id"], user["user_id"]],
                        separators=(",", ":"))
     return hashlib.sha256(owner.encode()).hexdigest()
@@ -200,7 +201,7 @@ def create_app(model: Model | None = None) -> FastAPI:
 
     async def prepare_console_turn(turn: Turn, request: Request, owner: str):
         try:
-            return await turns.prepare(turn.query, turn.conversation_id, owner, request.headers)
+            return await turns.prepare(turn.query, turn.conversation_id, owner, request.headers, request.state.caller_username)
         except ConversationNotFound as exc:
             raise HTTPException(404, str(exc)) from exc
 
