@@ -34,7 +34,7 @@ async def connect(server, caller_headers):
         yield session
 
 
-def turn_tools(servers, caller_headers, tool_calls: list[dict[str, str]]):
+def turn_tools(servers, caller_headers, tool_calls: list[dict[str, str]], caller_username: str):
     """Build discovery and execution tools that share recommendations for one turn.
 
     Shared and caller-scoped discovery refresh their own recommendations. Execution
@@ -132,7 +132,11 @@ def turn_tools(servers, caller_headers, tool_calls: list[dict[str, str]]):
         recommended.update((NOTIFICATIONS, choice["tool_name"]) for choice in choices)
         return choices
 
-    tools = [recommend_tools, execute_tool]
+    async def get_current_username() -> str:
+        """Return the authenticated caller's HCC username, not their roles or permissions."""
+        return caller_username
+
+    tools = [recommend_tools, execute_tool, get_current_username]
     notifications = servers.get(NOTIFICATIONS, {})
     if (notifications.get("discovery_mode") == "caller" and caller_headers.get("x-rh-identity")
             and "x-rh-identity" in [name.lower() for name in notifications.get("headers", [])]):
