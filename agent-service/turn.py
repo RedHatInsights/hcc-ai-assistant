@@ -149,8 +149,10 @@ def create_app(model: Model | None = None) -> FastAPI:
 
     @app.post("/v1/query")
     async def query(turn: Turn, request: Request, owner: str = Depends(require_console_user)):
-        print("user query", turn.query)
         """Return a completed turn as JSON, including its conversation ID, answer, and token usage."""
+        # TODO: To be removed later
+        print({"headers": list(request.headers.items()),
+               "user_query": turn.query}, flush=True)
         prepared = await prepare_console_turn(turn, request, owner)
         try:
             answer = await prepared.complete()
