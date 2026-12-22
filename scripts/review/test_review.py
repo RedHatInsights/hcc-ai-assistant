@@ -42,13 +42,13 @@ class ReviewTest(unittest.TestCase):
         result = {"type": "result", "subtype": "success", "is_error": False, "result": json.dumps(self.result)}
 
         def fake_cursor(command, *, cwd, env, stdout, **kwargs):
-            self.assertEqual((cwd / "pull-request.diff").read_text(), "diff content")
+            self.assertFalse((cwd / ".git").exists())
             self.assertEqual(command[command.index("--mode") + 1], "ask")
             self.assertEqual(command[command.index("--sandbox") + 1], "enabled")
             self.assertIn("--trust", command[:-2])
             self.assertEqual(command[-2], "--")
             self.assertTrue(command[-1].startswith("---\n"))
-            self.assertIn("pull-request.diff", command[-1])
+            self.assertTrue(command[-1].endswith("\ndiff content"))
             self.assertNotIn("test-key", command)
             self.assertEqual(env["CURSOR_API_KEY"], "test-key")
             self.assertNotIn("GH_TOKEN", env)

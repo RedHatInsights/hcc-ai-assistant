@@ -1,6 +1,6 @@
 # HCC assistant PR review
 
-The GitHub Actions workflow adapts UIEAGENTS-5157's code and architecture review, report, gate, and comment to the assistant repository. It runs the model only for ready, same-repository PRs targeting the default branch. The workflow checks out trusted base code and fetches PR commits as Git objects. The reviewer reads the merge-base diff as text and runs Cursor CLI in sandboxed Ask mode with a temporary workspace containing the diff. A separate job updates the bot's PR comment after checking that the reviewed commit is still current.
+The GitHub Actions workflow adapts UIEAGENTS-5157's code and architecture review, report, gate, and comment to the assistant repository. It runs the model only for ready, same-repository PRs targeting the default branch. The workflow checks out trusted base code and fetches PR commits as Git objects. The reviewer reads the merge-base diff as text and runs Cursor CLI in sandboxed Ask mode with an isolated temporary workspace and the diff passed as evidence in the prompt. A separate job updates the bot's PR comment after checking that the reviewed commit is still current.
 
 ## Configure GitHub Actions
 
