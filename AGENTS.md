@@ -241,3 +241,9 @@ See [CLAUDE.md](./CLAUDE.md) for quick-reference commands (tests, formatting, li
 | [docs/testing-guidelines.md](./docs/testing-guidelines.md) | Testing patterns and conventions |
 | [docs/architecture-guidelines.md](./docs/architecture-guidelines.md) | Architecture decisions and patterns |
 | [docs/deployment-guidelines.md](./docs/deployment-guidelines.md) | Deployment config and operations |
+
+## Repository skills
+
+- [Codebase navigation](.agents/skills/hcc-codebase/SKILL.md)
+- [Design](.agents/skills/hcc-design/SKILL.md), [implementation](.agents/skills/hcc-implement/SKILL.md), and [debugging](.agents/skills/hcc-debug/SKILL.md)
+- [QA](.agents/skills/hcc-qa/SKILL.md) and [PR review](.agents/skills/hcc-pr-review/SKILL.md)
