@@ -91,7 +91,7 @@ jobs:
           python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1]))["passed"] else "PR review gate failed")' "$RUNNER_TEMP/hcc-pr-review/review.json"
 
   publish:
-    if: ${{ !cancelled() && needs.review.outputs.report_uploaded == 'true' }}
+    if: ${{ (success() || failure()) && needs.review.outputs.report_uploaded == 'true' }}
     needs: review
     runs-on: ubuntu-latest
     timeout-minutes: 5
