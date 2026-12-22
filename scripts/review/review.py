@@ -91,12 +91,14 @@ def request_review(patch, model, api_key):
             "ask",
             "--sandbox",
             "enabled",
+            "--trust",
             "--workspace",
             directory,
             "--model",
             model,
             "--output-format",
             "json",
+            "--",  # The rubric starts with YAML frontmatter, which resembles a flag.
             prompt,
         ]
         environment = {
