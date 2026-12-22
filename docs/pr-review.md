@@ -21,3 +21,7 @@ python3 -m unittest discover -s scripts/review -v
 ```
 
 Once the workflow is on the default branch and opted in, open a temporary ready PR in this repository with a small, non-sensitive change. Check the reviewed head, report, gate, and bot comment. Push another test commit and confirm the same comment is updated. Close the temporary PR without merging.
+
+## Temporary post-merge smoke test
+
+This documentation-only change exercises the live PR review workflow on a signed commit. This test PR should be closed without merging.
