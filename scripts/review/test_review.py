@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import review
 
@@ -38,22 +38,32 @@ class ReviewTest(unittest.TestCase):
         self.assertIn("&lt;identity&gt;", report)
         self.assertNotIn("@example", report)
 
-    def test_model_receives_only_instructions_and_diff(self):
-        candidate = {"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(self.result)}]}}
-        with patch("review.urlopen") as open_url:
-            response = MagicMock()
-            response.read.return_value = json.dumps({"candidates": [candidate]}).encode()
-            open_url.return_value.__enter__.return_value = response
-            self.assertEqual(review.request_review("diff content", "gemini-test", "test-key"), self.result)
-            request = open_url.call_args.args[0]
-            body = json.loads(request.data)
-            self.assertEqual(body["contents"][0]["parts"][0]["text"], "diff content")
-            self.assertNotIn("tools", body)
-            self.assertNotIn("test-key", request.full_url)
-            candidate["finishReason"] = "MAX_TOKENS"
-            response.read.return_value = json.dumps({"candidates": [candidate]}).encode()
+    def test_cursor_receives_isolated_diff_and_no_github_token(self):
+        result = {"type": "result", "subtype": "success", "is_error": False, "result": json.dumps(self.result)}
+
+        def fake_cursor(command, *, cwd, env, stdout, **kwargs):
+            self.assertEqual((cwd / "pull-request.diff").read_text(), "diff content")
+            self.assertEqual(command[command.index("--mode") + 1], "ask")
+            self.assertEqual(command[command.index("--sandbox") + 1], "enabled")
+            self.assertIn("pull-request.diff", command[-1])
+            self.assertNotIn("test-key", command)
+            self.assertEqual(env["CURSOR_API_KEY"], "test-key")
+            self.assertNotIn("GH_TOKEN", env)
+            self.assertNotIn("GITHUB_TOKEN", env)
+            stdout.write(json.dumps(result).encode())
+            return subprocess.CompletedProcess(command, 0)
+
+        with (
+            patch.dict("os.environ", {"GH_TOKEN": "publisher-token"}),
+            patch(
+                "review.subprocess.run",
+                side_effect=fake_cursor,
+            ),
+        ):
+            self.assertEqual(review.request_review("diff content", "cursor-test", "test-key"), self.result)
+            result["is_error"] = True
             with self.assertRaisesRegex(ValueError, "complete structured review"):
-                review.request_review("diff content", "gemini-test", "test-key")
+                review.request_review("diff content", "cursor-test", "test-key")
 
     def test_scope_excludes_base_only_changes_and_keeps_base_checked_out(self):
         with tempfile.TemporaryDirectory() as directory:
