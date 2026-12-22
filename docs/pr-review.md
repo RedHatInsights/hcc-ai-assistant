@@ -25,3 +25,5 @@ Once the workflow is on the default branch and opted in, open a temporary ready 
 ## Temporary post-merge smoke test
 
 This documentation-only change exercises the live PR review workflow on a signed commit. This test PR should be closed without merging.
+
+This follow-up commit checks that the workflow updates the existing review comment for the new head.
