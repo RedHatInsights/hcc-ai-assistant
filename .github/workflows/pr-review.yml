@@ -41,8 +41,8 @@ jobs:
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.base.ref == github.event.repository.default_branch
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -59,10 +59,23 @@ jobs:
           persist-credentials: false
       - name: Fetch PR commit as Git objects
         run: git fetch --no-tags origin "$REVIEW_HEAD"
+      - name: Install pinned Cursor CLI
+        env:
+          CURSOR_CLI_VERSION: "2026.10.16-e3cb207"
+          CURSOR_CLI_SHA256: "3aa3f48cd7a3909a98c9b3f2a4085f0c021088bf826690b22c61f424c843e552"
+        run: |
+          install -d "$RUNNER_TEMP/cursor-cli"
+          archive="$RUNNER_TEMP/cursor-cli.tar.gz"
+          curl --fail --silent --show-error --location --retry 2 \
+            "https://downloads.cursor.com/lab/$CURSOR_CLI_VERSION/linux/x64/agent-cli-package.tar.gz" \
+            --output "$archive"
+          printf '%s  %s\n' "$CURSOR_CLI_SHA256" "$archive" | sha256sum --check --status
+          tar -xzf "$archive" --strip-components=1 -C "$RUNNER_TEMP/cursor-cli"
       - name: Review the diff
         env:
-          PR_REVIEW_MODEL: ${{ vars.PR_REVIEW_MODEL }}
-          PR_REVIEW_GEMINI_API_KEY: ${{ secrets.PR_REVIEW_GEMINI_API_KEY }}
+          PR_REVIEW_MODEL: ${{ vars.PR_REVIEW_MODEL || 'cursor-grok-4.6-high' }}
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          PR_REVIEW_CURSOR_BIN: ${{ runner.temp }}/cursor-cli/cursor-agent
         run: python3 scripts/review/review.py --base "$REVIEW_BASE" --head "$REVIEW_HEAD" --output "$RUNNER_TEMP/hcc-pr-review"
       - name: Upload review report
         id: upload
