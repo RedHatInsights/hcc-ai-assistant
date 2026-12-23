@@ -5,7 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "a2a-sdk[http-server]==1.2.1",
     "fastapi>=0.115,<1",
-    "httpx>=0.28,<0.29",
+    "httpx>=0.29,<0.30",
     "mcp==1.26.0",
     "psycopg2-binary>=2.9.9,<3",
     "pydantic-ai-slim[google]==2.71.0",
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["httpx>=0.28,<0.29", "pytest>=8,<10", "pytest-asyncio>=1,<2"]
+dev = ["httpx>=0.29,<0.30", "pytest>=8,<10", "pytest-asyncio>=1,<2"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
