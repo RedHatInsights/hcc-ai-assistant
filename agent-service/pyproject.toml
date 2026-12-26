@@ -6,7 +6,7 @@ dependencies = [
     "a2a-sdk[http-server]==1.2.1",
     "fastapi>=0.115,<1",
     "httpx>=0.28,<0.29",
-    "mcp==1.26.0",
+    "mcp==1.30.0",
     "psycopg2-binary>=2.9.9,<3",
     "pydantic-ai-slim[google]==2.71.0",
     "pyyaml>=6,<7",
